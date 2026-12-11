@@ -30,6 +30,7 @@ PRIMARY_FG=black
 
 # Characters
 SEGMENT_SEPARATOR="\ue0b0"
+DIR_SEPARATOR=$'\ue0b1'
 PLUSMINUS="\u00b1"
 BRANCH="\ue0a0"
 DETACHED="\u27a6"
@@ -76,9 +77,17 @@ prompt_context() {
   fi
 }
 
-# Dir: current working directory
+# Dir: breadcrumbs "~  …  a  b  c", last 3 dirs, current one bold
 prompt_dir() {
-  prompt_segment blue $PRIMARY_FG ' %~ '
+  local p=${(%):-%~}
+  local -a parts=(${(s:/:)p})
+  [[ $p == /* ]] && parts=(/ $parts)
+  (( $#parts > 4 )) && parts=($parts[1] '…' $parts[-3,-1])
+  parts=(${parts//\%/%%})  # a literal % in a dir name must not become a prompt escape
+  local out='' d
+  for d in $parts[1,-2]; do out+="%F{7}$d %F{245}$DIR_SEPARATOR "; done
+  prompt_segment 8 7
+  print -rn -- " $out%B%F{10}$parts[-1]%b "  # -r: no backslash escapes from dir names
 }
 
 # Status:
